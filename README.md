@@ -2,7 +2,7 @@
 
 A Hebrew Telegram bot and web app that stores your coupons, lets you search and manage them in chat, and reminds you before they expire.
 
-Status: milestone 2, domain model and database. See the [project definition](https://claude.ai/artifact/SCFPHNacV3NU31fmtKKTuv) for scope, architecture and roadmap.
+Status: milestone 3, Telegram bot with text and photo intake. See the [project definition](https://claude.ai/artifact/SCFPHNacV3NU31fmtKKTuv) for scope, architecture and roadmap.
 
 ## Stack
 
@@ -41,6 +41,23 @@ mypy
 pytest
 ```
 
+## Running the bot
+
+The bot needs `TELEGRAM_BOT_TOKEN` (from @BotFather), `DATABASE_URL`, `LLM_API_KEY` and your
+Telegram user id in `ADMIN_TELEGRAM_IDS`.
+
+```bash
+alembic upgrade head
+python -m coupon_wallet.bot poll                                   # local development
+python -m coupon_wallet.bot set-webhook https://your-app.onrender.com  # once, after deploying
+```
+
+In production the FastAPI app receives updates at `/telegram/webhook` and checks
+`TELEGRAM_WEBHOOK_SECRET` on every request.
+
+Bot commands: `/start [invite code]`, `/list`, `/help`, `/invite` (admins only). Any other text or
+photo is read as a new coupon and shown for confirmation before it is saved.
+
 ## Docker
 
 ```bash
@@ -61,7 +78,12 @@ src/coupon_wallet/
   infrastructure/db/        PostgreSQL implementation
     models.py               SQLAlchemy tables
     repositories.py         SqlCouponRepository, SqlUserRepository
-  web/app.py                FastAPI app factory
+  domain/extraction.py      ExtractedCoupon schema and the CouponExtractor interface
+  domain/invite.py          single-use invite codes
+  services/                 use cases: access (invites), intake, wallet
+  infrastructure/llm/       ClaudeCouponExtractor (Anthropic API)
+  bot/                      Telegram handlers, Hebrew texts, message formatting
+  web/app.py                FastAPI app: health check and Telegram webhook
 migrations/                 Alembic migrations
 tests/
   domain/                   fast tests, no database
