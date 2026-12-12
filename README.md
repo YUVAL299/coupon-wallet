@@ -2,7 +2,7 @@
 
 A Hebrew Telegram bot and web app that stores your coupons, lets you search and manage them in chat, and reminds you before they expire.
 
-Status: milestone 1, project skeleton. See the [project definition](https://claude.ai/artifact/SCFPHNacV3NU31fmtKKTuv) for scope, architecture and roadmap.
+Status: milestone 2, domain model and database. See the [project definition](https://claude.ai/artifact/SCFPHNacV3NU31fmtKKTuv) for scope, architecture and roadmap.
 
 ## Stack
 
@@ -21,7 +21,19 @@ uvicorn coupon_wallet.web.app:app --reload
 
 Open http://localhost:8000/health.
 
+## Database
+
+PostgreSQL, accessed through SQLAlchemy 2.0. The schema is managed by Alembic migrations in `migrations/versions/`.
+
+```bash
+alembic upgrade head                                  # create or update tables (uses DATABASE_URL)
+alembic revision --autogenerate -m "add tags column"  # after changing models.py
+```
+
 ## Checks
+
+The database tests need an empty PostgreSQL database. CI starts one automatically;
+locally set `TEST_DATABASE_URL` (default `postgresql+psycopg://postgres@localhost:5432/coupon_wallet_test`).
 
 ```bash
 ruff check . && ruff format --check .
@@ -40,9 +52,20 @@ docker run --rm -p 8000:8000 --env-file .env coupon-wallet
 
 ```
 src/coupon_wallet/
-  config.py      settings from environment variables
-  web/app.py     FastAPI app factory
-tests/           pytest suite
+  config.py                 settings from environment variables
+  domain/                   plain Python business classes (no database code)
+    coupon.py               Coupon entity and CouponStatus
+    value.py                CouponValue (amount or percent)
+    user.py                 User
+    repositories.py         abstract repository interfaces
+  infrastructure/db/        PostgreSQL implementation
+    models.py               SQLAlchemy tables
+    repositories.py         SqlCouponRepository, SqlUserRepository
+  web/app.py                FastAPI app factory
+migrations/                 Alembic migrations
+tests/
+  domain/                   fast tests, no database
+  db/                       PostgreSQL tests, including user isolation
 ```
 
 ## Workflow
