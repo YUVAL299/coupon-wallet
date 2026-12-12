@@ -25,6 +25,8 @@ from coupon_wallet.services import (
 
 TelegramApp = Application[Any, Any, Any, Any, Any, Any]
 
+WEBHOOK_PATH = "/telegram/webhook"
+
 
 def build_coupon_bot(settings: Settings) -> CouponBot:
     if settings.database_url is None:
@@ -59,3 +61,12 @@ def build_telegram_app(settings: Settings, *, webhook: bool) -> TelegramApp:
     app = builder.build()
     build_coupon_bot(settings).register(app)
     return app
+
+
+async def register_webhook(app: TelegramApp, base_url: str, secret: str) -> None:
+    """Tell Telegram where to send updates. Safe to call on every startup."""
+    await app.bot.set_webhook(
+        url=base_url.rstrip("/") + WEBHOOK_PATH,
+        secret_token=secret,
+        allowed_updates=["message", "callback_query"],
+    )

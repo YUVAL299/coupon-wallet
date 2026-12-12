@@ -16,7 +16,7 @@ from coupon_wallet.config import Settings, get_settings
 
 log = logging.getLogger(__name__)
 
-WEBHOOK_PATH = "/telegram/webhook"
+WEBHOOK_PATH = "/telegram/webhook"  # same as coupon_wallet.bot.app.WEBHOOK_PATH
 
 
 def create_app(settings: Settings | None = None, telegram_app: Any | None = None) -> FastAPI:
@@ -40,6 +40,15 @@ def create_app(settings: Settings | None = None, telegram_app: Any | None = None
             return
         async with telegram_app:  # initialize + shutdown
             await telegram_app.start()
+            if settings.public_base_url and settings.telegram_webhook_secret:
+                from coupon_wallet.bot.app import register_webhook
+
+                await register_webhook(
+                    telegram_app,
+                    settings.public_base_url,
+                    settings.telegram_webhook_secret.get_secret_value(),
+                )
+                log.info("telegram webhook registered")
             yield
             await telegram_app.stop()
 

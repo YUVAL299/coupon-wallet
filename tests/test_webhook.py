@@ -55,3 +55,26 @@ def test_webhook_accepts_telegram_update() -> None:
 def test_no_webhook_route_without_bot() -> None:
     client = TestClient(create_app(Settings(environment="test")))
     assert client.post(WEBHOOK_PATH, json={}).status_code == 404
+
+
+class RecordingBot:
+    def __init__(self) -> None:
+        self.calls: list[dict[str, Any]] = []
+
+    async def set_webhook(self, **kwargs: Any) -> None:
+        self.calls.append(kwargs)
+
+
+def test_startup_registers_webhook_when_public_url_known() -> None:
+    stub = StubTelegramApp()
+    stub.bot = RecordingBot()
+    settings = Settings(
+        environment="test",
+        telegram_webhook_secret="s3cret",  # noqa: S106
+        PUBLIC_BASE_URL="https://cw.onrender.com/",
+    )
+    with TestClient(create_app(settings, telegram_app=stub)):
+        pass
+    call = stub.bot.calls[0]
+    assert call["url"] == "https://cw.onrender.com/telegram/webhook"
+    assert call["secret_token"] == "s3cret"  # noqa: S105
