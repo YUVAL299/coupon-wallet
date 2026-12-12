@@ -15,3 +15,11 @@ class InvalidCouponStateError(DomainError):
 
 class CouponNotFoundError(DomainError):
     """No coupon with this id exists for this owner."""
+
+
+class InvalidInviteError(DomainError):
+    """An invite code is unknown, already used, or expired."""
+
+
+class NotAllowedError(DomainError):
+    """The user may not perform this action (e.g. a non-admin creating invites)."""

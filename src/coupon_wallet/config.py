@@ -1,6 +1,7 @@
 """Application settings, read from environment variables (never from code)."""
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -24,6 +25,11 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr | None = None
     jobs_secret: SecretStr | None = None
     admin_telegram_ids: list[int] = []
+
+    # Coupon extraction with Claude.
+    llm_model: str = "claude-opus-5-5"
+    llm_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    extractions_per_hour: int = 30
 
 
 @lru_cache

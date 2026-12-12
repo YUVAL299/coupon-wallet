@@ -7,7 +7,7 @@ each other's data.
 """
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -17,7 +17,8 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
 
 from coupon_wallet.domain import User
-from coupon_wallet.infrastructure.db import SqlCouponRepository, SqlUserRepository
+from coupon_wallet.domain.repositories import UnitOfWork
+from coupon_wallet.infrastructure.db import SqlCouponRepository, SqlUnitOfWork, SqlUserRepository
 
 DEFAULT_URL = "postgresql+psycopg://postgres@localhost:5432/coupon_wallet_test"
 ROOT = Path(__file__).resolve().parents[2]
@@ -77,3 +78,17 @@ def bob(users: SqlUserRepository) -> User:
     user = User(telegram_id=222, display_name="Bob")
     users.add(user)
     return user
+
+
+@pytest.fixture
+def uow_factory(engine: Engine) -> Iterator[Callable[[], UnitOfWork]]:
+    """A UnitOfWork factory whose commits stay inside one outer transaction, rolled back after."""
+    connection = engine.connect()
+    transaction = connection.begin()
+
+    def factory() -> UnitOfWork:
+        return SqlUnitOfWork(Session(bind=connection, join_transaction_mode="create_savepoint"))
+
+    yield factory
+    transaction.rollback()
+    connection.close()
