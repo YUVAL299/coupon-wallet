@@ -10,10 +10,8 @@ import asyncio
 import logging
 import sys
 
-from coupon_wallet.bot.app import build_telegram_app
+from coupon_wallet.bot.app import build_telegram_app, register_webhook
 from coupon_wallet.config import get_settings
-
-WEBHOOK_PATH = "/telegram/webhook"
 
 
 async def _set_webhook(base_url: str) -> None:
@@ -22,12 +20,7 @@ async def _set_webhook(base_url: str) -> None:
         raise SystemExit("TELEGRAM_WEBHOOK_SECRET is not set")
     app = build_telegram_app(settings, webhook=True)
     async with app:
-        await app.bot.set_webhook(
-            url=base_url.rstrip("/") + WEBHOOK_PATH,
-            secret_token=settings.telegram_webhook_secret.get_secret_value(),
-            allowed_updates=["message", "callback_query"],
-            drop_pending_updates=True,
-        )
+        await register_webhook(app, base_url, settings.telegram_webhook_secret.get_secret_value())
     print("Webhook set.")
 
 

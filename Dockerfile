@@ -19,4 +19,5 @@ USER app
 
 ENV PORT=8000
 EXPOSE 8000
-CMD ["sh", "-c", "uvicorn coupon_wallet.web.app:app --host 0.0.0.0 --port ${PORT}"]
+# Apply database migrations, then start the web server.
+CMD ["sh", "-c", "alembic upgrade head && uvicorn coupon_wallet.web.app:app --host 0.0.0.0 --port ${PORT}"]
