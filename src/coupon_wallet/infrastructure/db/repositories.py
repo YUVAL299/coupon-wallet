@@ -13,10 +13,11 @@ from sqlalchemy.orm import Session
 
 from coupon_wallet.domain.coupon import Coupon, CouponStatus
 from coupon_wallet.domain.errors import CouponNotFoundError
-from coupon_wallet.domain.repositories import CouponRepository, UserRepository
+from coupon_wallet.domain.invite import Invite
+from coupon_wallet.domain.repositories import CouponRepository, InviteRepository, UserRepository
 from coupon_wallet.domain.user import User
 from coupon_wallet.domain.value import CouponValue, ValueKind
-from coupon_wallet.infrastructure.db.models import CouponRow, UserRow
+from coupon_wallet.infrastructure.db.models import CouponRow, InviteRow, UserRow
 
 # --- mapping between rows and domain objects ---------------------------------
 
@@ -149,3 +150,48 @@ class SqlCouponRepository(CouponRepository):
         )
         if result.rowcount == 0:  # type: ignore[attr-defined]
             raise CouponNotFoundError(str(coupon.id))
+
+
+def _invite_from_row(row: InviteRow) -> Invite:
+    return Invite(
+        id=row.id,
+        code=row.code,
+        created_by=row.created_by,
+        created_at=row.created_at,
+        expires_at=row.expires_at,
+        used_by=row.used_by,
+        used_at=row.used_at,
+    )
+
+
+class SqlInviteRepository(InviteRepository):
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def add(self, invite: Invite) -> None:
+        assert invite.expires_at is not None  # set in Invite.__post_init__  # noqa: S101
+        self._session.add(
+            InviteRow(
+                id=invite.id,
+                code=invite.code,
+                created_by=invite.created_by,
+                created_at=invite.created_at,
+                expires_at=invite.expires_at,
+                used_by=invite.used_by,
+                used_at=invite.used_at,
+            )
+        )
+        self._session.flush()
+
+    def get_by_code(self, code: str) -> Invite | None:
+        row = self._session.scalar(
+            select(InviteRow).where(InviteRow.code == code.strip().upper()).with_for_update()
+        )
+        return _invite_from_row(row) if row else None
+
+    def update(self, invite: Invite) -> None:
+        self._session.execute(
+            update(InviteRow)
+            .where(InviteRow.id == invite.id)
+            .values(used_by=invite.used_by, used_at=invite.used_at)
+        )
